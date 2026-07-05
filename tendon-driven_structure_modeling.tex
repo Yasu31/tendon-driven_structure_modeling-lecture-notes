@@ -1,0 +1,343 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[nameinlink]{cleveref}
+\usepackage[numbers]{natbib}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\trans}{^\mathsf{T}}
+\pdfstringdefDisableCommands{%
+  \def\bm#1{#1}%
+  \def\trans{^T}%
+}
+
+\title{Tendon-Driven Actuation: Force--Torque Mapping via the Tendon Jacobian}
+\author{Soft and Biohybrid Robotics Class\\Actuation and Sensing: Tendon-Driven Mechanisms}
+\date{17.02.2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textit{Goal: derive the joint-torque / tendon-force relation
+$\bm{\tau} = -\bm{J}_m(\bm{q})\trans \bm{f}$ and understand how it connects to standard robot Jacobians and dynamics.}
+\end{center}
+
+\begin{figure}[bh]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/tendon_layout.png}
+  \caption{Tendon-driven actuation schematic, showing the joint coordinate $q$ and tendon length $l$.}
+  \label{fig:tendon_schematic}
+\end{figure}
+
+\section{Setup and notation}
+Let
+\begin{itemize}
+  \item $\bm{q} \in \R^n$ be the vector of joint coordinates,
+  \item $\bm{l}\in \R^m$ be the vector of tendon lengths,
+  \item $\bm{f} \in \R^m$ be the vector of tendon tensions ($f_i \ge 0$ because tendons can only pull),
+  \item $\bm{\tau} \in \R^n$ be the vector of generalized joint torques induced by tendon tensions.
+\end{itemize}
+Sometimes $m$ does not actually correspond to the number of motors, since more than one tendon could be attached to one motor (i.e. one motor drives one antagonistic pair). However to avoid confusion, we will ignore this detail for now.
+
+We define the \textbf{tendon Jacobian} as
+\begin{equation}
+\begin{split}
+\bm{J}_m(\bm{q}) &\;\triangleq\; \frac{\partial \bm{l}}{\partial \bm{q}}
+\\
+&=
+\begin{bmatrix}
+\dfrac{\partial l_1}{\partial q_1} & \dfrac{\partial l_1}{\partial q_2} & \cdots & \dfrac{\partial l_1}{\partial q_n}\\
+\dfrac{\partial l_2}{\partial q_1} & \dfrac{\partial l_2}{\partial q_2} & \cdots & \dfrac{\partial l_2}{\partial q_n}\\
+\vdots & \vdots & \ddots & \vdots\\
+\dfrac{\partial l_m}{\partial q_1} & \dfrac{\partial l_m}{\partial q_2} & \cdots & \dfrac{\partial l_m}{\partial q_n}
+\end{bmatrix}
+\;\in\; \R^{m \times n}
+\end{split}.
+\end{equation}
+
+i.e., row $i$ of $\bm{J}_m$ tells you how tendon $i$'s length changes when each joint is slightly moved.
+Column $j$ tells you how all tendon lengths change when joint $j$ moves.
+
+
+
+\section{What is a Jacobian (and why do roboticists love it)?}
+A Jacobian is the matrix of first derivatives of a vector-valued function.
+If $\bm{y} = \bm{y}(\bm{x})$ with $\bm{y}\in\R^p$ and $\bm{x}\in\R^n$, then the Jacobian is
+\begin{equation}
+\bm{J}(\bm{x}) = \frac{\partial \bm{y}}{\partial \bm{x}} \in \R^{p\times n}.
+\end{equation}
+Its key role is \textbf{local linearization}, allowing a linear mapping between velocities in different spaces:
+\begin{equation}
+\dot{\bm{y}} = \bm{J}(\bm{x})\,\dot{\bm{x}}.
+\end{equation}
+
+\paragraph{Classic robot example.}
+For an end-effector pose $\bm{x}(\bm{q})$, the manipulator Jacobian
+$\bm{J}(\bm{q}) = \frac{\partial \bm{x}}{\partial \bm{q}}$ (this is usually what roboticists mean when they say "\textit{Jacobian}") maps joint velocities to task-space velocities:
+\begin{equation}
+\dot{\bm{x}} = \bm{J}(\bm{q})\,\dot{\bm{q}}.
+\end{equation}
+
+\paragraph{For tendon kinematics.}
+Here, the ``output'' is tendon length, thus the tendon Jacobian $J_m$ relates joint velocity to tendon velocity (rate of change of tendon length):
+\begin{equation}
+\dot{\bm{l}} = \bm{J}_m(\bm{q})\,\dot{\bm{q}}.
+\label{eq:ldot}
+\end{equation}
+
+The Jacobian is essential not just for relating velocities between different spaces (end effector pose $x$, joint angle $q$, tendon length $l$), but also generalized forces in each space (end effector force $f_x$, joint torque $\tau$, tendon tension $f$), as we will explore next.
+
+\section{Deriving $\bm{\tau} = -\bm{J}_m\trans \bm{f}$ via power consistency}
+For an ideal (lossless) transmission, tendon power equals joint power (with a minus, because tension works in the direction to shorten tendon length):
+\begin{equation}
+\underbrace{\bm{\tau}\trans \dot{\bm{q}}}_{\text{joint power}}
+\;=\;
+-\underbrace{\bm{f}\trans \dot{\bm{l}}}_{\text{tendon power}}
+\end{equation}
+where the sign reflects that a positive tendon tension works in the direction to \emph{shorten} $l$.
+Substituting \cref{eq:ldot} gives
+\begin{equation}
+\bm{\tau}\trans \dot{\bm{q}} + \bm{f}\trans \bm{J}_m\,\dot{\bm{q}}
+= \big(\bm{\tau} + \bm{J}_m\trans \bm{f}\big)\trans \dot{\bm{q}} = 0.
+\end{equation}
+Since this must hold for any $\dot{\bm{q}}$, we obtain the fundamental mapping
+\begin{equation}
+\boxed{\bm{\tau} = -\,\bm{J}_m(\bm{q})\trans \bm{f}.}
+\label{eq:tau}
+\end{equation}
+relating tendon forces to joint torque. Note that this does not model any friction, tendon slack, hysteresis, or tendon stretching. More detailed models must be introduced to account for those and not covered here.
+
+\subsection{Example: simplified case when $\bm{J}_m$ becomes diagonal with a pulley routing}
+\begin{figure}[tbh]
+  \centering
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/pulley.png}
+    \caption{Tendon routed around a pulley at the joint.}
+    \label{fig:pulley}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/biorob-x4.png}
+    \caption{Example of a robot with pulleys at the joint. \cite{Lens2012InvestigationOS}}
+    \label{fig:biorobx4}
+  \end{minipage}
+\end{figure}
+
+A common routing is a tendon wrapped around a joint pulley of radius $r$.
+Assume a single-DOF joint angle $q$ and a tendon whose free length changes linearly with angle:
+\begin{equation}
+l(q) = l_0 - r\,q.
+\label{eq:pulley_l}
+\end{equation}
+Then
+\begin{equation}
+J_m = \frac{\partial l}{\partial q} = -r.
+\end{equation}
+
+If each joint $q_j$ has its own tendon routed on a pulley with constant moment arm $r_j$, and tendon $j$ only couples to joint $j$, then
+\begin{equation}
+\bm{J}_m(\bm{q})
+=
+\begin{bmatrix}
+-r_1 & 0   & \cdots & 0 \\
+0   & -r_2 & \cdots & 0 \\
+\vdots & \vdots & \ddots & \vdots \\
+0   & 0   & \cdots & -r_n
+\end{bmatrix}
+= -\mathrm{diag}(r_1,\dots,r_n).
+\end{equation}
+Thus $\bm{J}_m$ is diagonal, and the mapping is trivially decoupled to each DoF:
+\begin{equation}
+\tau_j = r_j f_j.
+\end{equation}
+
+However, for most other tendon layouts, $\bm J_m$ is a non-diagonal matrix that changes nonlinearly as the joint pose $q$ is changed.
+
+\subsection{Example: straight-line tendon segment spanning a revolute joint (Fig.~\ref{fig:tendon_schematic})}
+Consider the layout in Fig.~\ref{fig:tendon_schematic}. Let's derive the length $l$ and tendon Jacobian $J_m$ as a function of joint angle $q$.
+
+\paragraph{Point kinematics.}
+The proximal attachment point position is constant in this frame:
+\begin{equation}
+\bm p_a =
+\begin{bmatrix}
+0\\
+-l_a
+\end{bmatrix}.
+\end{equation}
+The distal attachment point rotates with the link. Using the planar rotation matrix
+\begin{equation}
+\bm R(q)=
+\begin{bmatrix}
+\cos q & -\sin q\\
+\sin q & \cos q
+\end{bmatrix},
+\end{equation}
+and choosing the distal-link local attachment vector as $\begin{bmatrix}0\\ l_b\end{bmatrix}$ when $q=0$,
+we have
+\begin{equation}
+\bm p_b(q)=\bm R(q)
+\begin{bmatrix}
+0\\
+l_b
+\end{bmatrix}
+=
+\begin{bmatrix}
+-l_b\sin q\\
+\;\;l_b\cos q
+\end{bmatrix}.
+\end{equation}
+
+\paragraph{Tendon length.}
+Assuming the tendon segment between these two points is straight, its length is the Euclidean distance
+\begin{equation}
+l(q)=\|\bm p_b(q)-\bm p_a\|.
+\end{equation}
+Let $\bm r(q)=\bm p_b(q)-\bm p_a$. Then
+\begin{equation}
+\bm r(q)=
+\begin{bmatrix}
+-l_b\sin q\\
+l_b\cos q + l_a
+\end{bmatrix},
+\end{equation}
+and the squared length is
+\begin{align}
+l(q)^2
+&= \bm r(q)\trans \bm r(q) \\
+&= (-l_b\sin q)^2 + (l_b\cos q + l_a)^2 \\
+&= l_b^2\sin^2 q + l_b^2\cos^2 q + 2l_a l_b\cos q + l_a^2 \\
+&= l_a^2 + l_b^2 + 2l_a l_b\cos q.
+\end{align}
+Therefore,
+\begin{equation}
+\boxed{
+l(q)=\sqrt{\,l_a^2 + l_b^2 + 2l_a l_b\cos q\,}.
+}
+\end{equation}
+(If the full tendon includes additional routing to the motor of constant length $L_0$, then the total tendon
+length is $l(q)=L_0+l(q)$ and the Jacobian below is unchanged.)
+
+\paragraph{Tendon Jacobian.}
+For this single-DOF example, the tendon Jacobian is the scalar
+\begin{equation}
+J_m(q)=\frac{\partial l}{\partial q}.
+\end{equation}
+Differentiate $l(q)=\big(l_a^2 + l_b^2 + 2l_a l_b\cos q\big)^{1/2}$:
+\begin{align}
+\frac{\partial l}{\partial q}
+&= \frac{1}{2}\big(l_a^2 + l_b^2 + 2l_a l_b\cos q\big)^{-1/2}\,\big(-2l_a l_b\sin q\big) \\
+&= -\frac{l_a l_b\sin q}{\sqrt{\,l_a^2 + l_b^2 + 2l_a l_b\cos q\,}} \\
+&= -\frac{l_a l_b\sin q}{l(q)}.
+\end{align}
+Thus,
+\begin{equation}
+\boxed{
+J_m(q)=\frac{\partial l}{\partial q}
+= -\frac{l_a l_b\sin q}{l(q)}
+\in \R^{1\times 1}.
+}
+\end{equation}
+
+For the case where $l_a = l_b = 1$, the values of $l$ and $J_m$ are plotted in Fig.~\ref{fig:l_and_Jm_side_by_side}. It can be seen that there is no torque output at $q=0$, and the tendon moment arm (i.e. $-J_m^T$) becomes larger as it bends further, increasing the torque output capability and plateauing as $q$ reaches $180^\circ$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/l_and_Jm_side_by_side.png}
+  \caption{Tendon length function and the corresponding tendon Jacobian when $l_a = l_b = 1$ for the design in Fig.~\ref{fig:tendon_schematic}.}
+  \label{fig:l_and_Jm_side_by_side}
+\end{figure}
+
+\section{Combining tendon forces with standard robot Jacobians and dynamics}
+
+The conventional rigid-body manipulator dynamics are
+\begin{equation}
+\bm{M}(\bm{q})\ddot{\bm{q}} + \bm{C}(\bm{q},\dot{\bm{q}})\dot{\bm{q}} + \bm{g}(\bm{q})
+= \bm{\tau} + \bm{\tau}_{\text{ext}},
+\label{eq:rbd}
+\end{equation}
+where $\bm{M}$ is the inertia matrix, $\bm{C}$ collects Coriolis/centrifugal terms, and $\bm{g}$ is gravity. $\tau$ is the joint torque generated by the motors in each joint.
+
+For tendon-driven actuation, you just substitute the tendon torque mapping:
+\begin{equation}
+\bm{M}(\bm{q})\ddot{\bm{q}} + \bm{C}(\bm{q},\dot{\bm{q}})\dot{\bm{q}} + \bm{g}(\bm{q})
+= -\bm{J}_m(\bm{q})\trans \bm{f} \;+\; \bm{\tau}_{\text{ext}}.
+\label{eq:rbd_tendon}
+\end{equation}
+And you get the dynamic model for a tendon-driven robot.
+
+\paragraph{Where do tendon forces $\bm{f}$ come from?}
+At this point you can plug in a tendon/actuator model (e.g., motor torque to tendon force, or even elastic tendon $f_i = k_i (l_i - l_{i,\mathrm{rest}})$).
+The key structural point is: \emph{once you can predict/estimate $\bm{f}$, the generalized joint input is $-\bm{J}_m\trans\bm{f}$.}
+
+\section{Shape, rank, and (non-)invertibility of $\bm{J}_m$: from underactuated to overactuated}
+Let's try to mathematically analyze how underactuated, fully actuated, and overactuated are represented in $J_m$.
+The mapping $\bm{\tau} = -\bm{J}_m\trans \bm{f}$ is linear in $\bm{f}$ for fixed $\bm{q}$.
+For simplicity of notation in the rest of the section, let
+\begin{equation}
+\bm{B}(\bm{q}) \triangleq -\bm{J}_m(\bm{q})\trans \in \R^{n\times m}
+\quad\Rightarrow\quad
+\bm{\tau} = \bm{B}(\bm{q})\,\bm{f}.
+\end{equation}
+
+For the less linear algebraically inclined- you can skip the information in [these brackets] and still understand the gist of the document.
+
+\subsection{Square case ($m=n$): fully actuated when full rank}
+If $m=n$ [and $\mathrm{rank}(\bm{B}) = n$], then $\bm{B}$ is invertible and you can solve uniquely:
+\begin{equation}
+\bm{f} = \bm{B}^{-1} \bm{\tau} = -(\bm{J}_m\trans)^{-1}\bm{\tau}.
+\end{equation}
+[If $\bm{B}$ loses rank at some configuration (a ``tendon singularity''), then certain torque directions become unachievable.]
+
+\subsection{Underactuated ($m<n$): fewer tendons than DOFs}
+If $m<n$ [then because $\mathrm{rank}(\bm{B}) \le m < n$], you cannot generate arbitrary $\bm{\tau}\in\R^n$.
+Only torques in the column space of $\bm{B}$ are feasible:
+\begin{equation}
+\bm{\tau} \in \mathrm{Range}(\bm{B}) \subset \R^n.
+\end{equation}
+This is a clean mathematical fingerprint of \textbf{underactuation}.
+
+\subsection{Overactuated / redundant ($m>n$): more tendons than DOFs}
+If $m>n$ [and $\mathrm{rank}(\bm{B}) = n$], then any desired torque $\bm{\tau}$ can be produced.
+
+[However the solution is \emph{not unique}:
+\begin{equation}
+\bm{f} = \bm{B}^\# \bm{\tau} + \big(\bm{I} - \bm{B}^\#\bm{B}\big)\bm{z},
+\end{equation}
+where $\bm{B}^\#$ is a pseudoinverse and $\bm{z}$ is an arbitrary vector in the nullspace.]
+
+This redundancy is often used to:
+\begin{itemize}
+  \item keep all tensions nonnegative ($\bm{f}\ge \bm{0}$),
+  \item limit peak tension, reduce wear, or avoid slack,
+  \item maintain a desired pretension for stiffness.
+\end{itemize}
+
+It has also been formulated as a quadratic optimization problem to achieve torque control \cite{jantsch2012computed,Jntsch2011ASJ} or operational space control \cite{toshimitsu2021operational}.
+
+\paragraph{Important physical note}
+Even if $\bm{B}$ is full rank, feasibility also depends on inequality constraints:
+\begin{equation}
+\bm{0} \le \bm{f} \le \bm{f}_{\max},
+\end{equation}
+because tendons typically \emph{cannot push}. So in practice, an antagonistic pair of tendons are usually attached to a single joint. But the tendon pair could still be driven by a single motor (attaching to the spool in opposing directions).
+
+\section{What to take away}
+
+\begin{itemize}
+  \item what a (tendon) Jacobian is and how it is defined
+  \item how the tendon Jacobian relates velocities and generalized forces between tendon space and joint space
+  \item what the dynamic model for a tendon-driven robot looks like
+  \item reason about how under/full/over-actuation of the tendon mechanism is represented mathematically and how it affects robot properties
+\end{itemize}
+
+authored by Yasunori Toshimitsu
+\bibliographystyle{unsrtnat}
+\bibliography{bib}
+\end{document}
